@@ -1,0 +1,4 @@
+flask
+jieba
+pandas
+scikit-learn

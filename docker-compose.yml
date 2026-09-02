@@ -1,0 +1,41 @@
+name: chengdu_q3_tmf
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: chengdu_q3_tmf:latest
+    restart: unless-stopped
+    # 模型产物通过 volume 挂载进 /app/models(构建不依赖模型,避免镜像随模型体积膨胀)。
+    # 注意:宿主 ./models 需可被容器内非 root 用户读取(如 chmod -R o+r models)。
+    volumes:
+      - ./models:/app/models:ro
+    # 敏感配置请放在项目根 .env(docker compose 会自动读取),如 SECRET_KEY / DATABASE_URL
+    environment:
+      MODEL_PATH: /app/models/text-clf-model.pkl
+    expose:
+      - "8000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request, sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/classify', timeout=3).status == 200 else 1)",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
