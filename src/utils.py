@@ -85,6 +85,15 @@ def tokenize(text: str) -> str:
     return ' '.join(kept)
 
 
+def split_tokens(text: str) -> list:
+    """把已分词（空格分隔）的文本拆成 token 列表。
+
+    用于向量化器的 analyzer。定义在可导入模块的顶层，
+    使 Pipeline 能随模型被 joblib 正常序列化与跨进程加载。
+    """
+    return text.split()
+
+
 def preprocess_text(text: str) -> str:
     """预处理入口：清洗 → 分词去停用词。清洗后无有效词时返回空串（保留行位）。"""
     return tokenize(clean_text(text))
