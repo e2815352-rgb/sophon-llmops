@@ -22,6 +22,9 @@ class BaseConfig:
     # 模型持久化文件路径
     MODEL_PATH = BASE_DIR / 'models' / 'text-clf-model.pkl'
 
+    # 类别清单文件路径（每行一个类别名，行号即类别编号）
+    CLASS_FILE_PATH = BASE_DIR / 'data' / 'tmf_class.txt'
+
 
 class DevelopmentConfig(BaseConfig):
     """开发环境配置"""

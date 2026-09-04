@@ -19,7 +19,7 @@
 | --- | --- | --- |
 | 离线训练流水线 | `run_pipeline.py` | 编排 数据准备 → 训练导出 → 模型评估 |
 | 在线推理服务 | `wsgi.py` | Flask 应用启动入口（应用工厂） |
-| 分类接口 | `POST /api/v1/classify` | 短文本 → 类别（当前为占位实现） |
+| 分类接口 | `POST /api/v1/classify` | 短文本 → 类别（已接入 TF-IDF+随机森林 模型） |
 
 ## 三、技术栈
 
@@ -106,10 +106,30 @@ python run_pipeline.py
 python wsgi.py          # 默认 127.0.0.1:5000
 ```
 
-调用分类接口（占位实现）：
+调用分类接口（已接入真实模型，进程内首次请求自动加载、之后复用）：
 
 ```bash
-curl http://127.0.0.1:5000/api/v1/classify
+# 1) 单条预测 —— GET（浏览器 / curl 均可，模型懒加载，首次调用略慢）
+curl "http://127.0.0.1:5000/api/v1/classify?text=上海新房今日开盘八折"
+
+# 2) 单条预测 —— POST（JSON body）
+curl -X POST http://127.0.0.1:5000/api/v1/classify \
+     -H "Content-Type: application/json" \
+     -d '{"text": "国足今晚客场迎战日本"}'
+
+# 3) 批量预测
+curl -X POST http://127.0.0.1:5000/api/v1/classify/batch \
+     -H "Content-Type: application/json" \
+     -d '{"texts": ["今日沪深两市集体高开", "苹果发布新款折叠屏手机"]}'
+```
+
+响应格式（单条成功）：
+
+```json
+{"code": 200, "message": "success",
+ "data": {"text": "上海新房今日开盘八折", "label": 1, "category": "realty",
+          "confidence": 0.87,
+          "top5": [{"label": 1, "category": "realty", "confidence": 0.87}, ...]}}
 ```
 
 **生产部署参考**（务必置于 Nginx 等反向代理之后）：
@@ -127,7 +147,7 @@ gunicorn -w 4 -b 0.0.0.0:8000 -t 120 wsgi:app
 | 模块 | 状态 |
 | --- | --- |
 | `src/*` 训练管线模块 | 骨架已建，待填充实现 |
-| `app/v1/prediction.py` 分类接口 | 占位实现，待接入真实模型 |
+| `app/v1/prediction.py` 分类接口 | 已接入真实模型，支持单条 / 批量（GET + POST） |
 | 环境配置加载 / 鉴权 / 数据库等扩展 | 规划中（应用工厂已预留钩子） |
 | 测试（`tests/`）、README | 持续补充 |
 

@@ -18,7 +18,7 @@ Flask 应用工厂与核心生命周期管理模块
 Author: 骆昊
 Version: 0.0.1
 """
-# import os
+import os
 
 from flask import Flask, jsonify, request
 from werkzeug.exceptions import HTTPException
@@ -31,10 +31,9 @@ def create_app() -> Flask:
     """应用工厂函数"""
     app = Flask(__name__)
 
-    # 动态加载环境配置
-    # env = os.getenv('FLASK_ENV', 'production')
-    # app.config.from_object(config_map[env]())
-    # print(app.config)
+    # 动态加载环境配置(默认本地开发环境;生产部署请设 FLASK_ENV=production)
+    env = os.getenv('FLASK_ENV', 'development')
+    app.config.from_object(config_map[env]())
 
     # 将组件动态绑定到当前 app
     # db.init_app(app)
