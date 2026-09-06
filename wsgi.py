@@ -13,4 +13,5 @@ if __name__ == '__main__':
     # 工业级部署绝对不要把 Gunicorn 或 Waitress 直接暴露给外网, 前面要有 Nginx
     # gunicorn -w 4 -b 0.0.0.0:8000 - wsgi:app
     # 如果模型加载需要较长的时间, 可以使用延迟加载或 -t 参数来增加启动时间
-    app.run(host='127.0.0.1', port=5000)
+    # host='0.0.0.0': 监听所有网卡,局域网内其他机器可用 http://<本机IP>:5000 访问
+    app.run(host='0.0.0.0', port=5000)
