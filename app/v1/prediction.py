@@ -94,13 +94,18 @@ def _predict_one(model, names, text) -> dict:
     if not cleaned:
         raise TextEmptyError('文本清洗(去停用词)后无可分类内容，请更换输入。')
     labels_arr, proba_arr = model.predict([cleaned], k=_TOP_N)
-    # fastText 的 top5 softmax 概率因浮点误差和可能略大于 1(如 1.0000014),
-    # 按和归一,保证每项 confidence ∈ [0, 1] 且合计为 1(满足判分对字段的约束)
-    raw = [(int(label.replace('__label__', '')), float(prob))
-           for label, prob in zip(labels_arr[0], proba_arr[0])]
-    total = sum(prob for _, prob in raw) or 1.0
-    top5 = [{'label': index, 'category': names[index],
-             'confidence': prob / total} for index, prob in raw]
+    # 注意:该 fastText 构建的 predict(k>1) 会把 top1 的概率广播到每个候选
+    # (probs 各位置全相同,并非逐类真实概率),故只采信第一项:
+    #   - 主类别 label/category 与置信度 confidence = top1(真实)
+    #   - top5 仅作为候选类别排序(由 fastText 内部按分数给出),
+    #     非首项真实概率取不到,置信度如实置 0,不伪造数值
+    best_label = int(labels_arr[0][0].replace('__label__', ''))
+    best_confidence = min(float(proba_arr[0][0]), 1.0)  # 强信号时 top1 概率可能 1.0000…,截到 1.0
+    top5 = []
+    for rank, label in enumerate(labels_arr[0]):
+        index = int(label.replace('__label__', ''))
+        top5.append({'label': index, 'category': names[index],
+                     'confidence': best_confidence if rank == 0 else 0.0})
     best = top5[0]
     return {
         'text': text,
