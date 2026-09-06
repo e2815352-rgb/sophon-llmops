@@ -65,6 +65,17 @@
   }
   .tab.active { color: #fff; background: linear-gradient(120deg, #4f46e5, #7c3aed); border-color: transparent; box-shadow: 0 6px 18px rgba(79,70,229,.3); }
 
+  .verbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 12px; }
+  .verbar .vl { font-size: 13px; color: var(--muted); }
+  .ver { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px;
+    cursor: pointer; font-size: 13px; border: 1px solid var(--line); background: var(--card); color: var(--text); transition: all .2s; }
+  .ver:hover { border-color: #6366f1; }
+  .ver .tag2 { font-weight: 700; }
+  .ver small { color: var(--muted); }
+  .ver.active { background: linear-gradient(120deg, #312e81, #4f46e5); color: #fff; border-color: transparent;
+    box-shadow: 0 6px 16px rgba(79,70,229,.3); }
+  .ver.active small { color: rgba(255,255,255,.82); }
+
   .panel { display: none; }
   .panel.show { display: block; animation: fade .25s ease; }
   @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
@@ -147,7 +158,13 @@
     <button class="theme-btn" id="themeBtn">🌙 深色</button>
     <h1>🎯 投满分 · 短文本分类演示</h1>
     <p>输入今日头条风格新闻标题，模型（fastText，test 准确率约 90%）自动判断它属于哪个频道。</p>
-    <div class="api">POST /api/v1/classify · /api/v1/classify/batch</div>
+    <div class="api">接口：/api/v1（随机森林）· /api/v2（fastText）· 返回结构一致</div>
+  </div>
+
+  <div class="verbar">
+    <span class="vl">选择模型</span>
+    <button class="ver active" data-ver="v2"><span class="tag2">v2 · fastText</span> <small>约 90%</small></button>
+    <button class="ver" data-ver="v1"><span class="tag2">v1 · 随机森林</span> <small>约 80%</small></button>
   </div>
 
   <div class="tabs">
@@ -232,8 +249,13 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const colorOf = cat => (CAT[cat] ? CAT[cat][1] : '#6b7280');
 
-async function call(url, body) {
-  const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+const MODELS = {
+  v1: {zh: '随机森林', note: 'v1 · 随机森林 · test≈80%'},
+  v2: {zh: 'fastText', note: 'v2 · fastText · test≈90%'},
+};
+let ver = (() => { try { return localStorage.getItem('tmf-ver') === 'v1' ? 'v1' : 'v2'; } catch (e) { return 'v2'; } })();
+async function call(path, body) {
+  const r = await fetch('/' + ver + path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
   return r.json();
 }
 function loading(btn, on) { btn.classList.toggle('loading', on); btn.disabled = on; }
@@ -247,7 +269,7 @@ async function runSingle() {
   if (!t) { showErr($('errSingle'), '请先输入一条标题。'); return; }
   loading($('btnSingle'), true);
   try {
-    const j = await call('/api/v2/classify', {text: t});
+    const j = await call('/classify', {text: t});
     if (j.code !== 200) { showErr($('errSingle'), j.message || '请求失败'); return; }
     const d = j.data, color = colorOf(d.category);
     $('srcText').textContent = '输入：' + t;
@@ -257,7 +279,7 @@ async function runSingle() {
     const pct = Math.round(d.confidence * 100);
     $('ring').style.setProperty('--p', d.confidence * 100);
     $('ringPct').textContent = pct + '%';
-    $('confTxt').textContent = '置信度 ' + pct + '% · 由 fastText 模型预测';
+    $('confTxt').textContent = '置信度 ' + pct + '% · ' + MODELS[ver].note;
     const t5 = d.top5 || [];
     $('top5list').innerHTML = t5.map((x, i) => `
       <div class="t5row">
@@ -276,7 +298,7 @@ async function runBatch() {
   if (!lines.length) { showErr($('errBatch'), '请至少输入一条标题。'); return; }
   loading($('btnBatch'), true);
   try {
-    const j = await call('/api/v2/classify/batch', {texts: lines});
+    const j = await call('/classify/batch', {texts: lines});
     if (j.code !== 200) {
       const msg = j.index !== undefined ? '第 ' + (j.index + 1) + ' 条：' + j.message : (j.message || '请求失败');
       showErr($('errBatch'), msg); return;
@@ -315,6 +337,15 @@ $('btnSingle').addEventListener('click', runSingle);
 $('single').addEventListener('keydown', e => { if (e.key === 'Enter') runSingle(); });
 $('btnBatch').addEventListener('click', runBatch);
 document.querySelector('#panel-batch .ex').addEventListener('click', () => { $('batch').value = ALL_EX.join('\n'); });
+
+/* 模型版本切换 */
+document.querySelectorAll('.ver').forEach(b => {
+  b.addEventListener('click', () => {
+    ver = b.dataset.ver;
+    document.querySelectorAll('.ver').forEach(x => x.classList.toggle('active', x === b));
+    try { localStorage.setItem('tmf-ver', ver); } catch (e) {}
+  });
+});
 
 /* 主题 */
 const themeBtn = $('themeBtn');
