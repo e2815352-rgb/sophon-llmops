@@ -19,8 +19,14 @@ class BaseConfig:
     # 数据库通用配置
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
-    # 模型持久化文件路径（fastText 量化产物 .ftz，见 src/model_train.py）
-    MODEL_PATH = BASE_DIR / 'models' / 'text-clf-model.ftz'
+    # 模型 v1:随机森林(joblib .pkl)
+    MODEL_PATH_V1 = BASE_DIR / 'models' / 'text-clf-model.pkl'
+
+    # 模型 v2:fastText 量化(.ftz)
+    MODEL_PATH_V2 = BASE_DIR / 'models' / 'text-clf-model.ftz'
+
+    # 兼容别名:默认指向 v2(fastText)
+    MODEL_PATH = MODEL_PATH_V2
 
     # 类别清单文件路径（每行一个类别名，行号即类别编号）
     CLASS_FILE_PATH = BASE_DIR / 'data' / 'tmf_class.txt'

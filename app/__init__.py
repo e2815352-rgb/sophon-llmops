@@ -24,7 +24,7 @@ from flask import Flask, jsonify, render_template, request
 from werkzeug.exceptions import HTTPException
 
 from app.config import config_map
-from app.v1.prediction import model_bp
+from app.prediction import model_v1_bp, model_v2_bp
 
 
 def create_app() -> Flask:
@@ -39,8 +39,9 @@ def create_app() -> Flask:
     # db.init_app(app)
     # redis_client.init_app(app)
 
-    # 注册业务蓝图
-    app.register_blueprint(model_bp)
+    # 注册业务蓝图(v1 随机森林 / v2 fastText)
+    app.register_blueprint(model_v1_bp)
+    app.register_blueprint(model_v2_bp)
 
     # 注册钩子函数
     register_handlers(app)

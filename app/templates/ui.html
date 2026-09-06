@@ -247,7 +247,7 @@ async function runSingle() {
   if (!t) { showErr($('errSingle'), '请先输入一条标题。'); return; }
   loading($('btnSingle'), true);
   try {
-    const j = await call('/api/v1/classify', {text: t});
+    const j = await call('/api/v2/classify', {text: t});
     if (j.code !== 200) { showErr($('errSingle'), j.message || '请求失败'); return; }
     const d = j.data, color = colorOf(d.category);
     $('srcText').textContent = '输入：' + t;
@@ -276,7 +276,7 @@ async function runBatch() {
   if (!lines.length) { showErr($('errBatch'), '请至少输入一条标题。'); return; }
   loading($('btnBatch'), true);
   try {
-    const j = await call('/api/v1/classify/batch', {texts: lines});
+    const j = await call('/api/v2/classify/batch', {texts: lines});
     if (j.code !== 200) {
       const msg = j.index !== undefined ? '第 ' + (j.index + 1) + ' 条：' + j.message : (j.message || '请求失败');
       showErr($('errBatch'), msg); return;
