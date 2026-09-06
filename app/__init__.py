@@ -45,6 +45,11 @@ def create_app() -> Flask:
     # 注册钩子函数
     register_handlers(app)
 
+    # 根路径首页(欢迎/健康页,便于浏览器直接访问根域名)
+    @app.route('/')
+    def index():
+        return '<h1 style="color:red">投满分 · 今日头条短文本多分类服务</h1>'
+
     return app
 
 
