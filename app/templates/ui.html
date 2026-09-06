@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>投满分 · 短文本分类演示</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    background: #f4f6fa; color: #1f2937;
+  }
+  header { background: #2563eb; color: #fff; padding: 16px 24px; }
+  header h1 { margin: 0; font-size: 20px; font-weight: 600; }
+  header p { margin: 4px 0 0; font-size: 13px; opacity: .85; }
+  main { max-width: 860px; margin: 20px auto; padding: 0 16px; }
+  .card {
+    background: #fff; border: 1px solid #e5e7eb; border-radius: 10px;
+    padding: 18px; margin-bottom: 18px;
+  }
+  .card h2 { margin: 0 0 10px; font-size: 16px; }
+  label { display: block; margin: 6px 0; font-size: 14px; color: #374151; }
+  input[type=text], textarea {
+    width: 100%; padding: 10px; font-size: 14px; border: 1px solid #d1d5db;
+    border-radius: 6px; font-family: inherit;
+  }
+  textarea { min-height: 120px; resize: vertical; }
+  button {
+    margin-top: 12px; padding: 9px 22px; font-size: 14px; color: #fff;
+    background: #2563eb; border: 0; border-radius: 6px; cursor: pointer;
+  }
+  button:hover { background: #1d4ed8; }
+  button:disabled { background: #93c5fd; cursor: wait; }
+  .err { color: #dc2626; font-size: 14px; margin-top: 10px; }
+  .result { margin-top: 14px; }
+  .cat { font-size: 26px; font-weight: 700; color: #2563eb; }
+  .conf { color: #6b7280; font-size: 13px; margin-top: 2px; }
+  .confbar { height: 8px; background: #e5e7eb; border-radius: 4px; margin-top: 6px; overflow: hidden; }
+  .confbar i { display: block; height: 100%; background: #2563eb; border-radius: 4px; }
+  .top5 { margin-top: 10px; font-size: 13px; }
+  .top5 b { color: #6b7280; font-weight: 600; }
+  .chip {
+    display: inline-block; margin: 3px 6px 0 0; padding: 3px 10px;
+    background: #eef2ff; color: #3730a3; border-radius: 999px; font-size: 12px;
+  }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #eee; vertical-align: top; }
+  th { color: #6b7280; font-weight: 600; }
+  .idx { color: #9ca3af; width: 40px; }
+  .muted { color: #9ca3af; font-size: 12px; margin-top: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>投满分 · 今日头条短文本分类演示</h1>
+  <p>后端：POST /api/v1/classify（单条）· /api/v1/classify/batch（批量）</p>
+</header>
+<main>
+  <div class="card">
+    <h2>单条分类</h2>
+    <label>输入一条新闻标题：</label>
+    <input type="text" id="single" placeholder="例如：库里砍下54分，勇士加时险胜卫冕冠军">
+    <button id="btnSingle">分类</button>
+    <div id="errSingle" class="err" style="display:none"></div>
+    <div id="resSingle" class="result" style="display:none"></div>
+  </div>
+
+  <div class="card">
+    <h2>批量分类</h2>
+    <label>每行一条标题：</label>
+    <textarea id="batch" placeholder="央行下调存款准备金率&#10;库里砍下54分，勇士加时险胜卫冕冠军&#10;《黑神话：悟空》发布最新实机演示"></textarea>
+    <button id="btnBatch">批量分类</button>
+    <div id="errBatch" class="err" style="display:none"></div>
+    <div id="resBatch" class="result" style="display:none"></div>
+  </div>
+</main>
+
+<script>
+async function call(url, body) {
+  const resp = await fetch(url, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(body),
+  });
+  return resp.json();
+}
+function fmtCat(item, big) {
+  const conf = Math.round(item.confidence * 100) + '%';
+  if (big) {
+    return `<div class="cat">${escapeHtml(item.category)}</div>
+      <div class="conf">置信度 ${conf}</div>
+      <div class="confbar"><i style="width:${item.confidence * 100}%"></i></div>`;
+  }
+  return `<span class="chip">${escapeHtml(item.category)} ${conf}</span>`;
+}
+function fmtTop5(top5) {
+  if (!Array.isArray(top5)) return '';
+  const names = top5.map(x => escapeHtml(x.category));
+  return `<div class="top5"><b>Top候选：</b>${names.join(' / ')}</div>`;
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+
+const el = id => document.getElementById(id);
+async function runSingle() {
+  const t = el('single').value.trim();
+  el('errSingle').style.display = 'none';
+  el('resSingle').style.display = 'none';
+  if (!t) { el('errSingle').textContent = '请先输入文本。'; el('errSingle').style.display='block'; return; }
+  const btn = el('btnSingle'); btn.disabled = true;
+  try {
+    const j = await call('/api/v1/classify', {text: t});
+    if (j.code !== 200) { el('errSingle').textContent = j.message || '请求失败'; el('errSingle').style.display='block'; return; }
+    el('resSingle').innerHTML =
+      `<div class="text muted">${escapeHtml(t)}</div>` +
+      fmtCat(j.data) + fmtTop5(j.data.top5);
+    el('resSingle').style.display = 'block';
+  } catch (e) {
+    el('errSingle').textContent = '请求异常：' + e.message; el('errSingle').style.display='block';
+  } finally { btn.disabled = false; }
+}
+
+async function runBatch() {
+  const lines = el('batch').value.split('\n').map(s => s.trim()).filter(Boolean);
+  el('errBatch').style.display = 'none';
+  el('resBatch').style.display = 'none';
+  if (!lines.length) { el('errBatch').textContent = '请至少输入一条文本。'; el('errBatch').style.display='block'; return; }
+  const btn = el('btnBatch'); btn.disabled = true;
+  try {
+    const j = await call('/api/v1/classify/batch', {texts: lines});
+    if (j.code !== 200) {
+      const msg = j.index !== undefined ? `第 ${j.index} 条：${j.message}` : (j.message || '请求失败');
+      el('errBatch').textContent = msg; el('errBatch').style.display='block'; return;
+    }
+    let html = '<table><tr><th>#</th><th>标题</th><th>类别</th><th>置信度</th><th>Top候选</th></tr>';
+    j.data.forEach(item => {
+      html += `<tr>
+        <td class="idx">${item.index}</td>
+        <td class="muted">${escapeHtml(item.text)}</td>
+        <td><b>${escapeHtml(item.category)}</b></td>
+        <td>${Math.round(item.confidence * 100)}%</td>
+        <td>${(item.top5 || []).map(x => escapeHtml(x.category)).join(' / ')}</td>
+      </tr>`;
+    });
+    html += '</table>';
+    el('resBatch').innerHTML = html;
+    el('resBatch').style.display = 'block';
+  } catch (e) {
+    el('errBatch').textContent = '请求异常：' + e.message; el('errBatch').style.display='block';
+  } finally { btn.disabled = false; }
+}
+
+el('btnSingle').addEventListener('click', runSingle);
+el('single').addEventListener('keydown', e => { if (e.key === 'Enter') runSingle(); });
+el('btnBatch').addEventListener('click', runBatch);
+</script>
+</body>
+</html>

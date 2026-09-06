@@ -65,6 +65,8 @@ chengdu_q3_tmf/
 │   ├── config.py          # Web 配置（dev / prod / test 环境映射）
 │   └── v1/
 │       └── prediction.py  # 分类接口蓝图（blueprint，url_prefix=/api/v1）
+│   └── templates/
+│       └── ui.html        # 交互演示页（单条 + 批量，走 /api/v1/classify）
 ├── data/
 │   ├── raw/               # 原始语料（训练/验证/测试）
 │   ├── pre/               # 预处理后产物
@@ -105,6 +107,8 @@ python run_pipeline.py
 ```bash
 python wsgi.py          # 默认 127.0.0.1:5000
 ```
+
+另有浏览器交互演示页（支持单条与批量）：打开 `http://127.0.0.1:5000/ui` 即可使用。
 
 调用分类接口（已接入 fastText 模型，进程内首次请求自动加载、之后复用）：
 

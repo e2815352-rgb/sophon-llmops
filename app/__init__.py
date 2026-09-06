@@ -20,7 +20,7 @@ Version: 0.0.1
 """
 import os
 
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, render_template, request
 from werkzeug.exceptions import HTTPException
 
 from app.config import config_map
@@ -49,6 +49,11 @@ def create_app() -> Flask:
     @app.route('/')
     def index():
         return '<h1 style="color:red">投满分 · 今日头条短文本多分类服务</h1>'
+
+    # 交互演示页(前端:单条 + 批量,走上方分类接口)
+    @app.route('/ui')
+    def ui():
+        return render_template('ui.html')
 
     return app
 
