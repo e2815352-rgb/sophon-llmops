@@ -25,3 +25,4 @@ class Config:
     valid_pre_file: Path = BASE_DIR / 'data/pre' / 'tmf_valid.txt'
 
     model_file:     Path = BASE_DIR / 'models' / 'text-clf-model.pkl'
+    ftz_model_file: Path = BASE_DIR / 'models' / 'text-clf-model.ftz'

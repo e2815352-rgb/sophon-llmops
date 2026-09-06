@@ -19,12 +19,12 @@
 | --- | --- | --- |
 | 离线训练流水线 | `run_pipeline.py` | 编排 数据准备 → 训练导出 → 模型评估 |
 | 在线推理服务 | `wsgi.py` | Flask 应用启动入口（应用工厂） |
-| 分类接口 | `POST /api/v1/classify` | 短文本 → 类别（已接入 TF-IDF+随机森林 模型） |
+| 分类接口 | `POST /api/v1/classify` | 短文本 → 类别（已接入 fastText 分类模型） |
 
 ## 三、技术栈
 
 - **语言**：Python 3.12
-- **离线建模**：jieba（分词）、scikit-learn（特征 + 分类模型）、joblib（模型持久化）、pandas / numpy（数据处理）
+- **离线建模**：jieba（分词）、fastText（词向量 + n-gram + 分类，训练后量化）、scikit-learn（评估报告）、pandas / numpy（数据处理）
 - **在线服务**：Flask + flask-cors（应用工厂模式 + 蓝图 + 版本化路由）
 - **数据处理**：tqdm（进度）、jieba 自定义停用词
 
@@ -97,8 +97,8 @@ python run_pipeline.py
 流水线规划了三个步骤：
 
 1. **数据清洗与准备**（对应 `src/data_eda.py` + `src/data_pre.py`）;
-2. **训练并导出分类模型**（对应 `src/model_train.py`，产物写往 `models/text-clf-model.pkl`）;
-3. **模型评估**（对应 `src/model_eval.py`）。
+2. **训练并导出分类模型**（对应 `src/model_train.py`：fastText 训练后量化，产物写往 `models/text-clf-model.ftz`）;
+3. **模型评估**（对应 `src/model_eval.py`，加载 `.ftz` 在独立 test 上约 90% 准确率）。
 
 ### 2. 启动在线服务（开发模式）
 
@@ -106,7 +106,7 @@ python run_pipeline.py
 python wsgi.py          # 默认 127.0.0.1:5000
 ```
 
-调用分类接口（已接入真实模型，进程内首次请求自动加载、之后复用）：
+调用分类接口（已接入 fastText 模型，进程内首次请求自动加载、之后复用）：
 
 ```bash
 # 1) 单条预测 —— GET（浏览器 / curl 均可，模型懒加载，首次调用略慢）

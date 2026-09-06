@@ -1,7 +1,7 @@
 """
 model_eval - 模型评估
 
-加载 models/text-clf-model.pkl，在模型从未见过的测试集上评估，
+加载 models/text-clf-model.bin（fastText），在模型从未见过的测试集上评估，
 输出整体准确率与逐类别的 precision / recall / F1。
 
 运行方式（项目根目录）：
@@ -12,7 +12,7 @@ Version: 0.0.1
 """
 from pathlib import Path
 
-import joblib
+import fasttext
 import pandas as pd
 from sklearn.metrics import accuracy_score, classification_report
 
@@ -31,15 +31,18 @@ def _load(path: Path) -> tuple:
 
 
 def main() -> None:
-    print(f'loading model <- {Config.model_file} ...')
-    pipeline = joblib.load(Config.model_file)
+    print(f'loading model <- {Config.ftz_model_file} ...')
+    model = fasttext.load_model(str(Config.ftz_model_file))
 
     print('loading test set ...')
     texts, labels = _load(Config.test_pre_file)
     print(f'test samples: {len(texts)}')
 
-    predictions = pipeline.predict(texts)
-    accuracy = accuracy_score(labels, predictions)
+    labels_pred_raw, _ = model.predict(texts, k=1)
+    y_pred = [int(item[0].replace('__label__', '')) for item in labels_pred_raw]
+    y_true = [int(label) for label in labels]
+
+    accuracy = accuracy_score(y_true, y_pred)
     print(f'\n===== test accuracy: {accuracy:.4f} '
           f'({accuracy:.2%}) =====\n')
 
@@ -50,7 +53,7 @@ def main() -> None:
         target = None
     else:
         target = names[:10]
-    print(classification_report(labels, predictions, target_names=target, digits=4))
+    print(classification_report(y_true, y_pred, target_names=target, digits=4))
 
 
 if __name__ == '__main__':
