@@ -5,157 +5,327 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>投满分 · 短文本分类演示</title>
 <style>
+  :root {
+    --bg: #eef2f7;
+    --card: #ffffff;
+    --text: #111827;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --brand: #4f46e5;
+    --brand-2: #7c3aed;
+    --ok: #16a34a;
+    --err: #dc2626;
+    --shadow: 0 10px 30px rgba(17, 24, 39, .08);
+    --radius: 16px;
+  }
+  [data-theme="dark"] {
+    --bg: #0b1220;
+    --card: #131c2e;
+    --text: #e5e7eb;
+    --muted: #8b95a7;
+    --line: #243047;
+    --shadow: 0 10px 30px rgba(0, 0, 0, .35);
+  }
   * { box-sizing: border-box; }
   body {
-    margin: 0; font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
-    background: #f4f6fa; color: #1f2937;
+    margin: 0;
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+    background: var(--bg); color: var(--text);
+    transition: background .3s, color .3s;
   }
-  header { background: #2563eb; color: #fff; padding: 16px 24px; }
-  header h1 { margin: 0; font-size: 20px; font-weight: 600; }
-  header p { margin: 4px 0 0; font-size: 13px; opacity: .85; }
-  main { max-width: 860px; margin: 20px auto; padding: 0 16px; }
-  .card {
-    background: #fff; border: 1px solid #e5e7eb; border-radius: 10px;
-    padding: 18px; margin-bottom: 18px;
+  .wrap { max-width: 880px; margin: 0 auto; padding: 0 18px 60px; }
+
+  /* 顶部 */
+  .hero {
+    margin: 24px 0 22px; padding: 26px 26px 22px;
+    background: linear-gradient(120deg, #312e81, #4f46e5 55%, #7c3aed);
+    color: #fff; border-radius: 20px; position: relative; overflow: hidden;
+    box-shadow: 0 14px 34px rgba(79, 70, 229, .28);
   }
-  .card h2 { margin: 0 0 10px; font-size: 16px; }
-  label { display: block; margin: 6px 0; font-size: 14px; color: #374151; }
+  .hero:after {
+    content: ""; position: absolute; width: 220px; height: 220px; right: -60px; top: -90px;
+    background: radial-gradient(circle, rgba(255,255,255,.22), transparent 65%); border-radius: 50%;
+  }
+  .hero h1 { margin: 0; font-size: 24px; letter-spacing: .5px; }
+  .hero p { margin: 8px 0 0; font-size: 13px; opacity: .9; }
+  .hero .api { margin-top: 14px; font-size: 12px; opacity: .85; font-family: Consolas, monospace; }
+  .theme-btn {
+    position: absolute; top: 18px; right: 18px; z-index: 2;
+    border: 1px solid rgba(255,255,255,.4); background: rgba(255,255,255,.12);
+    color: #fff; border-radius: 999px; padding: 6px 14px; cursor: pointer; font-size: 13px;
+  }
+  .theme-btn:hover { background: rgba(255,255,255,.22); }
+
+  /* 标签页 */
+  .tabs { display: flex; gap: 8px; margin: 6px 0 14px; }
+  .tab {
+    flex: 1; padding: 11px; text-align: center; font-size: 14px; font-weight: 600;
+    border-radius: 12px; cursor: pointer; border: 1px solid var(--line);
+    background: var(--card); color: var(--muted); transition: all .2s;
+  }
+  .tab.active { color: #fff; background: linear-gradient(120deg, #4f46e5, #7c3aed); border-color: transparent; box-shadow: 0 6px 18px rgba(79,70,229,.3); }
+
+  .panel { display: none; }
+  .panel.show { display: block; animation: fade .25s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  /* 输入区 */
+  .box {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 20px; box-shadow: var(--shadow); transition: background .3s;
+  }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 0 0 8px; }
+  .input-row { display: flex; gap: 10px; }
   input[type=text], textarea {
-    width: 100%; padding: 10px; font-size: 14px; border: 1px solid #d1d5db;
-    border-radius: 6px; font-family: inherit;
+    width: 100%; padding: 12px 14px; font-size: 15px; color: var(--text);
+    background: var(--bg); border: 1px solid var(--line); border-radius: 12px;
+    font-family: inherit; transition: border .2s, box-shadow .2s; outline: none;
   }
-  textarea { min-height: 120px; resize: vertical; }
-  button {
-    margin-top: 12px; padding: 9px 22px; font-size: 14px; color: #fff;
-    background: #2563eb; border: 0; border-radius: 6px; cursor: pointer;
+  input[type=text]:focus, textarea:focus { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,.18); }
+  textarea { min-height: 130px; resize: vertical; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px; flex: 0 0 auto;
+    padding: 12px 22px; font-size: 15px; font-weight: 600; color: #fff;
+    background: linear-gradient(120deg, #4f46e5, #7c3aed); border: 0; border-radius: 12px;
+    cursor: pointer; transition: opacity .2s, transform .05s;
   }
-  button:hover { background: #1d4ed8; }
-  button:disabled { background: #93c5fd; cursor: wait; }
-  .err { color: #dc2626; font-size: 14px; margin-top: 10px; }
-  .result { margin-top: 14px; }
-  .cat { font-size: 26px; font-weight: 700; color: #2563eb; }
-  .conf { color: #6b7280; font-size: 13px; margin-top: 2px; }
-  .confbar { height: 8px; background: #e5e7eb; border-radius: 4px; margin-top: 6px; overflow: hidden; }
-  .confbar i { display: block; height: 100%; background: #2563eb; border-radius: 4px; }
-  .top5 { margin-top: 10px; font-size: 13px; }
-  .top5 b { color: #6b7280; font-weight: 600; }
-  .chip {
-    display: inline-block; margin: 3px 6px 0 0; padding: 3px 10px;
-    background: #eef2ff; color: #3730a3; border-radius: 999px; font-size: 12px;
+  .btn:hover { opacity: .92; }
+  .btn:active { transform: scale(.98); }
+  .btn:disabled { opacity: .6; cursor: wait; }
+  .spinner {
+    width: 15px; height: 15px; border: 2px solid rgba(255,255,255,.5);
+    border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; display: none;
   }
-  table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
-  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #eee; vertical-align: top; }
-  th { color: #6b7280; font-weight: 600; }
-  .idx { color: #9ca3af; width: 40px; }
-  .muted { color: #9ca3af; font-size: 12px; margin-top: 6px; }
+  .btn.loading .spinner { display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .examples { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .ex {
+    border: 1px solid var(--line); color: var(--muted); background: transparent;
+    padding: 5px 11px; border-radius: 999px; font-size: 12px; cursor: pointer; transition: all .15s;
+  }
+  .ex:hover { color: #4f46e5; border-color: #4f46e5; background: rgba(79,70,229,.06); }
+
+  .err {
+    display: none; margin-top: 12px; padding: 10px 14px; font-size: 13px;
+    color: var(--err); background: color-mix(in srgb, var(--err) 9%, transparent);
+    border-radius: 10px;
+  }
+  .err.show { display: block; }
+
+  /* 单条结果 */
+  #singleOut { display: none; margin-top: 16px; }
+  #singleOut.show { display: block; animation: fade .25s ease; }
+  .src { color: var(--muted); font-size: 12px; margin-bottom: 12px; word-break: break-all; }
+  .verdict { display: flex; align-items: center; gap: 22px; }
+  .ring { width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; flex: 0 0 auto;
+    background: conic-gradient(#4f46e5 calc(var(--p) * 1%), #eef2ff 0); }
+  [data-theme="dark"] .ring { background: conic-gradient(#7c3aed calc(var(--p) * 1%), #1e293b 0); }
+  .ring b { width: 68px; height: 68px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--card); font-size: 17px; color: #4f46e5; }
+  .who h2 { margin: 0; font-size: 30px; letter-spacing: 1px; }
+  .who .en { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .conf-line { color: var(--muted); font-size: 13px; margin-top: 6px; }
+  .top5list { margin-top: 16px; }
+  .t5row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 13px; }
+  .rank { width: 18px; color: var(--muted); font-size: 12px; text-align: right; }
+
+  /* 批量结果 */
+  #batchOut { display: none; margin-top: 16px; }
+  #batchOut.show { display: block; animation: fade .25s ease; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th { text-align: left; color: var(--muted); font-size: 12px; padding: 8px 10px; border-bottom: 2px solid var(--line); }
+  td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tbody tr:hover { background: rgba(99,102,241,.05); }
+  .tag { display: inline-block; padding: 3px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; color: #fff; }
+  .small { color: var(--muted); font-size: 12px; }
 </style>
 </head>
 <body>
-<header>
-  <h1>投满分 · 今日头条短文本分类演示</h1>
-  <p>后端：POST /api/v1/classify（单条）· /api/v1/classify/batch（批量）</p>
-</header>
-<main>
-  <div class="card">
-    <h2>单条分类</h2>
-    <label>输入一条新闻标题：</label>
-    <input type="text" id="single" placeholder="例如：库里砍下54分，勇士加时险胜卫冕冠军">
-    <button id="btnSingle">分类</button>
-    <div id="errSingle" class="err" style="display:none"></div>
-    <div id="resSingle" class="result" style="display:none"></div>
+<div class="wrap">
+  <div class="hero">
+    <button class="theme-btn" id="themeBtn">🌙 深色</button>
+    <h1>🎯 投满分 · 短文本分类演示</h1>
+    <p>输入今日头条风格新闻标题，模型（fastText，test 准确率约 90%）自动判断它属于哪个频道。</p>
+    <div class="api">POST /api/v1/classify · /api/v1/classify/batch</div>
   </div>
 
-  <div class="card">
-    <h2>批量分类</h2>
-    <label>每行一条标题：</label>
-    <textarea id="batch" placeholder="央行下调存款准备金率&#10;库里砍下54分，勇士加时险胜卫冕冠军&#10;《黑神话：悟空》发布最新实机演示"></textarea>
-    <button id="btnBatch">批量分类</button>
-    <div id="errBatch" class="err" style="display:none"></div>
-    <div id="resBatch" class="result" style="display:none"></div>
+  <div class="tabs">
+    <div class="tab active" data-tab="single">单条分类</div>
+    <div class="tab" data-tab="batch">批量分类</div>
   </div>
-</main>
+
+  <!-- 单条 -->
+  <section class="panel show" id="panel-single">
+    <div class="box">
+      <label>输入一条新闻标题</label>
+      <div class="input-row">
+        <input type="text" id="single" placeholder="例如：库里砍下54分，勇士加时险胜卫冕冠军">
+        <button class="btn" id="btnSingle">分类</button>
+      </div>
+      <div class="examples">
+        <button class="ex">央行下调存款准备金率0.5个百分点</button>
+        <button class="ex">库里砍下54分勇士加时险胜</button>
+        <button class="ex">《黑神话：悟空》发布最新实机演示</button>
+        <button class="ex">多地放宽公积金贷款政策</button>
+      </div>
+      <div class="err" id="errSingle"></div>
+      <div id="singleOut">
+        <div class="src" id="srcText"></div>
+        <div class="verdict">
+          <div class="ring" id="ring"><b id="ringPct">–</b></div>
+          <div class="who">
+            <h2 id="catZh">–</h2>
+            <div class="en" id="catEn"></div>
+            <div class="conf-line" id="confTxt"></div>
+          </div>
+        </div>
+        <div class="top5list" id="top5list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 批量 -->
+  <section class="panel" id="panel-batch">
+    <div class="box">
+      <label>每行一条标题，可一次发多条</label>
+      <textarea id="batch" placeholder="央行下调存款准备金率，释放长期资金约一万亿元&#10;库里砍下54分，勇士加时险胜卫冕冠军&#10;《黑神话：悟空》发布最新实机演示，Steam愿望单飙升&#10;成都地铁新线路正式开通运营"></textarea>
+      <button class="btn" id="btnBatch">批量分类</button>
+      <div class="examples">
+        <button class="ex">填入 10 个类别的示例</button>
+      </div>
+      <div class="err" id="errBatch"></div>
+      <div id="batchOut">
+        <table>
+          <thead><tr><th style="width:34px">#</th><th>标题</th><th>频道</th><th style="width:90px">置信度</th><th>Top 候选</th></tr></thead>
+          <tbody id="batchBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
 
 <script>
-async function call(url, body) {
-  const resp = await fetch(url, {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify(body),
-  });
-  return resp.json();
-}
-function fmtCat(item, big) {
-  const conf = Math.round(item.confidence * 100) + '%';
-  if (big) {
-    return `<div class="cat">${escapeHtml(item.category)}</div>
-      <div class="conf">置信度 ${conf}</div>
-      <div class="confbar"><i style="width:${item.confidence * 100}%"></i></div>`;
-  }
-  return `<span class="chip">${escapeHtml(item.category)} ${conf}</span>`;
-}
-function fmtTop5(top5) {
-  if (!Array.isArray(top5)) return '';
-  const names = top5.map(x => escapeHtml(x.category));
-  return `<div class="top5"><b>Top候选：</b>${names.join(' / ')}</div>`;
-}
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, c => ({
-    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-  }[c]));
-}
+const CAT = {
+  finance: ['finance', '#0d9488'], realty: ['realty', '#d97706'], stocks: ['stocks', '#e11d48'],
+  education: ['education', '#7c3aed'], science: ['science', '#0891b2'], society: ['society', '#ea580c'],
+  politics: ['politics', '#dc2626'], sports: ['sports', '#059669'], game: ['game', '#4f46e5'],
+  entertainment: ['entertainment', '#db2777'],
+};
+const CAT_ZH = {
+  finance: '财经', realty: '房产', stocks: '股票', education: '教育', science: '科技',
+  society: '社会', politics: '时政', sports: '体育', game: '游戏', entertainment: '娱乐',
+};
+const ALL_EX = [
+  '央行宣布下调存款准备金率，释放长期资金约一万亿元',
+  '多地放宽公积金贷款政策，支持居民刚性和改善性住房需求',
+  'A股三大指数集体收涨，新能源板块领涨两市',
+  '教育部要求中小学严格落实作业管理，控制书面作业总量',
+  '我国科学家在量子计算领域取得重大突破，实现千比特纠错',
+  '成都地铁新线路正式开通运营，市民出行更加便捷',
+  '国务院常务会议部署进一步扩大内需促消费举措',
+  '库里砍下54分，勇士加时险胜卫冕冠军',
+  '《黑神话：悟空》发布最新实机演示，Steam愿望单飙升',
+  '电影《封神第二部》官宣定档，春节档竞争再添悬念',
+];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const colorOf = cat => (CAT[cat] ? CAT[cat][1] : '#6b7280');
 
-const el = id => document.getElementById(id);
+async function call(url, body) {
+  const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  return r.json();
+}
+function loading(btn, on) { btn.classList.toggle('loading', on); btn.disabled = on; }
+
+function showErr(el, msg) { el.textContent = msg; el.classList.add('show'); }
+function hideErr(el) { el.classList.remove('show'); }
+
 async function runSingle() {
-  const t = el('single').value.trim();
-  el('errSingle').style.display = 'none';
-  el('resSingle').style.display = 'none';
-  if (!t) { el('errSingle').textContent = '请先输入文本。'; el('errSingle').style.display='block'; return; }
-  const btn = el('btnSingle'); btn.disabled = true;
+  const t = $('single').value.trim();
+  hideErr($('errSingle')); $('singleOut').classList.remove('show');
+  if (!t) { showErr($('errSingle'), '请先输入一条标题。'); return; }
+  loading($('btnSingle'), true);
   try {
     const j = await call('/api/v1/classify', {text: t});
-    if (j.code !== 200) { el('errSingle').textContent = j.message || '请求失败'; el('errSingle').style.display='block'; return; }
-    el('resSingle').innerHTML =
-      `<div class="text muted">${escapeHtml(t)}</div>` +
-      fmtCat(j.data) + fmtTop5(j.data.top5);
-    el('resSingle').style.display = 'block';
-  } catch (e) {
-    el('errSingle').textContent = '请求异常：' + e.message; el('errSingle').style.display='block';
-  } finally { btn.disabled = false; }
+    if (j.code !== 200) { showErr($('errSingle'), j.message || '请求失败'); return; }
+    const d = j.data, color = colorOf(d.category);
+    $('srcText').textContent = '输入：' + t;
+    $('catZh').textContent = CAT_ZH[d.category] || d.category;
+    $('catZh').style.color = color;
+    $('catEn').textContent = d.category;
+    const pct = Math.round(d.confidence * 100);
+    $('ring').style.setProperty('--p', d.confidence * 100);
+    $('ringPct').textContent = pct + '%';
+    $('confTxt').textContent = '置信度 ' + pct + '% · 由 fastText 模型预测';
+    const t5 = d.top5 || [];
+    $('top5list').innerHTML = t5.map((x, i) => `
+      <div class="t5row">
+        <span class="rank">#${i + 1}</span>
+        <span class="tag" style="background:${colorOf(x.category)}">${CAT_ZH[x.category] || x.category}</span>
+        <span class="small">${x.category}</span>
+      </div>`).join('');
+    $('singleOut').classList.add('show');
+  } catch (e) { showErr($('errSingle'), '请求异常：' + e.message); }
+  finally { loading($('btnSingle'), false); }
 }
 
 async function runBatch() {
-  const lines = el('batch').value.split('\n').map(s => s.trim()).filter(Boolean);
-  el('errBatch').style.display = 'none';
-  el('resBatch').style.display = 'none';
-  if (!lines.length) { el('errBatch').textContent = '请至少输入一条文本。'; el('errBatch').style.display='block'; return; }
-  const btn = el('btnBatch'); btn.disabled = true;
+  const lines = $('batch').value.split('\n').map(s => s.trim()).filter(Boolean);
+  hideErr($('errBatch')); $('batchOut').classList.remove('show');
+  if (!lines.length) { showErr($('errBatch'), '请至少输入一条标题。'); return; }
+  loading($('btnBatch'), true);
   try {
     const j = await call('/api/v1/classify/batch', {texts: lines});
     if (j.code !== 200) {
-      const msg = j.index !== undefined ? `第 ${j.index} 条：${j.message}` : (j.message || '请求失败');
-      el('errBatch').textContent = msg; el('errBatch').style.display='block'; return;
+      const msg = j.index !== undefined ? '第 ' + (j.index + 1) + ' 条：' + j.message : (j.message || '请求失败');
+      showErr($('errBatch'), msg); return;
     }
-    let html = '<table><tr><th>#</th><th>标题</th><th>类别</th><th>置信度</th><th>Top候选</th></tr>';
-    j.data.forEach(item => {
-      html += `<tr>
-        <td class="idx">${item.index}</td>
-        <td class="muted">${escapeHtml(item.text)}</td>
-        <td><b>${escapeHtml(item.category)}</b></td>
-        <td>${Math.round(item.confidence * 100)}%</td>
-        <td>${(item.top5 || []).map(x => escapeHtml(x.category)).join(' / ')}</td>
+    $('batchBody').innerHTML = j.data.map(item => {
+      const zh = CAT_ZH[item.category] || item.category, color = colorOf(item.category);
+      const t5 = (item.top5 || []).slice(0, 3).map(x => CAT_ZH[x.category] || x.category).join(' / ');
+      return `<tr>
+        <td class="small">${item.index}</td>
+        <td class="small">${esc(item.text)}</td>
+        <td><span class="tag" style="background:${color}">${zh}</span> <span class="small">${item.category}</span></td>
+        <td class="small">${Math.round(item.confidence * 100)}%</td>
+        <td class="small">${esc(t5)}</td>
       </tr>`;
-    });
-    html += '</table>';
-    el('resBatch').innerHTML = html;
-    el('resBatch').style.display = 'block';
-  } catch (e) {
-    el('errBatch').textContent = '请求异常：' + e.message; el('errBatch').style.display='block';
-  } finally { btn.disabled = false; }
+    }).join('');
+    $('batchOut').classList.add('show');
+  } catch (e) { showErr($('errBatch'), '请求异常：' + e.message); }
+  finally { loading($('btnBatch'), false); }
 }
 
-el('btnSingle').addEventListener('click', runSingle);
-el('single').addEventListener('keydown', e => { if (e.key === 'Enter') runSingle(); });
-el('btnBatch').addEventListener('click', runBatch);
+/* tabs */
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(x => x.classList.remove('show'));
+    tab.classList.add('active');
+    $('panel-' + tab.dataset.tab).classList.add('show');
+  });
+});
+
+/* 示例 */
+document.querySelectorAll('#panel-single .ex').forEach((b, i) => {
+  b.addEventListener('click', () => { $('single').value = b.textContent; runSingle(); });
+});
+$('btnSingle').addEventListener('click', runSingle);
+$('single').addEventListener('keydown', e => { if (e.key === 'Enter') runSingle(); });
+$('btnBatch').addEventListener('click', runBatch);
+document.querySelector('#panel-batch .ex').addEventListener('click', () => { $('batch').value = ALL_EX.join('\n'); });
+
+/* 主题 */
+const themeBtn = $('themeBtn');
+function applyTheme(dark) {
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  themeBtn.textContent = dark ? '☀️ 亮色' : '🌙 深色';
+  try { localStorage.setItem('tmf-theme', dark ? 'dark' : 'light'); } catch (e) {}
+}
+let dark = (() => { try { return localStorage.getItem('tmf-theme') === 'dark'; } catch (e) { return false; } })();
+applyTheme(dark);
+themeBtn.addEventListener('click', () => { dark = !dark; applyTheme(dark); });
 </script>
 </body>
 </html>
