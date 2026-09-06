@@ -157,14 +157,15 @@
   <div class="hero">
     <button class="theme-btn" id="themeBtn">🌙 深色</button>
     <h1>🎯 投满分 · 短文本分类演示</h1>
-    <p>输入今日头条风格新闻标题，模型（fastText，test 准确率约 90%）自动判断它属于哪个频道。</p>
-    <div class="api">接口：/api/v1（随机森林）· /api/v2（fastText）· 返回结构一致</div>
+    <p>输入今日头条风格新闻标题，模型自动判断它属于哪个频道。</p>
+    <div class="api">接口：/api/v1（随机森林）· /api/v2（fastText）· /api/v3（BERT）· 返回结构一致</div>
   </div>
 
   <div class="verbar">
     <span class="vl">选择模型</span>
     <button class="ver active" data-ver="v2"><span class="tag2">v2 · fastText</span> <small>约 90%</small></button>
     <button class="ver" data-ver="v1"><span class="tag2">v1 · 随机森林</span> <small>约 80%</small></button>
+    <button class="ver" data-ver="v3"><span class="tag2">v3 · BERT</span> <small>≈ 92%</small></button>
   </div>
 
   <div class="tabs">
@@ -252,8 +253,10 @@ const colorOf = cat => (CAT[cat] ? CAT[cat][1] : '#6b7280');
 const MODELS = {
   v1: {zh: '随机森林', note: 'v1 · 随机森林 · test≈80%'},
   v2: {zh: 'fastText', note: 'v2 · fastText · test≈90%'},
+  v3: {zh: 'BERT', note: 'v3 · bert-base-chinese · test≈92%'},
 };
-let ver = (() => { try { return localStorage.getItem('tmf-ver') === 'v1' ? 'v1' : 'v2'; } catch (e) { return 'v2'; } })();
+const VER_ALL = ['v1', 'v2', 'v3'];
+let ver = (() => { try { return VER_ALL.includes(localStorage.getItem('tmf-ver')) ? localStorage.getItem('tmf-ver') : 'v2'; } catch (e) { return 'v2'; } })();
 async function call(path, body) {
   const r = await fetch('/' + ver + path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
   return r.json();

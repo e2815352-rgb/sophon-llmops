@@ -7,16 +7,22 @@ predict - API 接口实现:同一套分类服务提供两个模型版本
     v2 —— fastText(量化版,models/text-clf-model.ftz,test 约 90%)
         GET / POST /api/v2/classify         单条分类
         POST      /api/v2/classify/batch    批量分类
+    v3 —— BERT(bert-base-chinese 微调,models/bert-v3)
+        GET / POST /api/v3/classify         单条分类
+        POST      /api/v3/classify/batch    批量分类
 
-两个版本共用同一处理链:src.utils.preprocess_text(清洗 + jieba 分词 + 去停用词),
-返回结构完全一致,便于调用方按版本切换:
+v1/v2 共用同一处理链:src.utils.preprocess_text(清洗 + jieba 分词 + 去停用词),
+三版本返回结构完全一致,便于调用方按版本切换:
     data: {text, label, category, confidence, top5:[{label, category, confidence}]}
+注意 v3(BERT)不走该 jieba 清洗链(见 _load_v3 / _top_v3 说明),按字粒度建模,
+文本仅 strip 后原样送入。
 
-两类模型均进程内懒加载,首次请求各加载一次、之后复用。
+三类模型均进程内懒加载,首次请求各加载一次、之后复用。
 
 v1(随机森林)的概率来自 predict_proba,Top-N 逐项为真实置信度;
 v2(fastText)的 predict(k>1) 概率会广播 top1,故只采信 top1 为真实置信度,
-top5 其余候选置信度置 0(见 _top_v2 注释)。
+top5 其余候选置信度置 0(见 _top_v2 注释);
+v3(BERT)的 top5 为真实 softmax 概率。
 
 Author: 骆昊
 Version: 0.0.1
@@ -30,9 +36,10 @@ from flask import Blueprint, current_app, request
 
 from src.utils import preprocess_text
 
-# 进程级模型缓存(懒加载),v1 / v2 各自独立
+# 进程级模型缓存(懒加载),v1 / v2 / v3 各自独立
 _V1 = {'model': None, 'names': [], 'key': None, 'lock': threading.Lock()}
 _V2 = {'model': None, 'names': [], 'key': None, 'lock': threading.Lock()}
+_V3 = {'model': None, 'names': [], 'key': None, 'lock': threading.Lock()}
 
 # 每个文本返回概率最高的前几个类别
 _TOP_N = 5
@@ -124,6 +131,83 @@ def _top_v2(model, names, cleaned) -> list:
     return top
 
 
+# torch / transformers 延迟到 _load_v3 才 import:避免无 torch 的判分环境
+# 因缺依赖导致整个 Flask 应用(含 v1/v2)无法启动。
+_BERT_LIBS = {'loaded': False}
+
+
+def _ensure_bert_libs() -> dict:
+    """首次调用时惰性 import BERT 依赖并缓存,缺失则抛 ImportError。"""
+    if not _BERT_LIBS['loaded']:
+        import torch  # noqa: F401  (无 torch 时这里抛 ImportError)
+        from transformers import (AutoModelForSequenceClassification,
+                                  AutoTokenizer)  # noqa: F401
+        _BERT_LIBS.update(loaded=True, torch=torch,
+                          AutoModelForSequenceClassification=
+                          AutoModelForSequenceClassification,
+                          AutoTokenizer=AutoTokenizer)
+    return _BERT_LIBS
+
+
+def _strip_prep(text: str) -> str:
+    """v3 前置清洗:BERT 按字粒度建模,只去首尾空白,不做 jieba 分词/去停用词。"""
+    return text.strip()
+
+
+def _load_v3() -> tuple:
+    """懒加载 v3:BERT 微调产物目录(models/bert-v3) + 类别清单。
+
+    model 为 dict:{net, tok, dev},device 按 torch.cuda 是否可用自动选择。
+    文本由 _top_v3 直接 tokenizer 送入,不经 jieba;标签 0-9 由模型 head 直接对应。
+    """
+    bucket = _V3
+    model_path = current_app.config['MODEL_PATH_V3']
+    key = str(model_path)
+    if bucket['model'] is not None and bucket['key'] == key:
+        return bucket['model'], bucket['names']
+    with bucket['lock']:
+        if bucket['model'] is not None and bucket['key'] == key:
+            return bucket['model'], bucket['names']
+        if not (model_path / 'config.json').exists():
+            raise ModelNotReadyError(
+                f'v3 BERT 模型目录不存在: {model_path}。'
+                '请先运行 python -m src.model_train_bert 训练导出。'
+            )
+        try:
+            libs = _ensure_bert_libs()
+        except ImportError:
+            raise ModelNotReadyError(
+                'v3(BERT)需要 torch + transformers,请先执行: '
+                'pip install -r requirements-bert.txt'
+            )
+        torch = libs['torch']
+        AutoModelForSequenceClassification = libs['AutoModelForSequenceClassification']
+        AutoTokenizer = libs['AutoTokenizer']
+        device = 'cuda' if torch.cuda.is_available() else 'cpu'
+        net = AutoModelForSequenceClassification.from_pretrained(
+            str(model_path)).to(device).eval()
+        tok = AutoTokenizer.from_pretrained(str(model_path))
+        names = _class_names(current_app.config['CLASS_FILE_PATH'])
+        bucket.update(model={'net': net, 'tok': tok, 'dev': device},
+                      names=names, key=key)
+        return bucket['model'], bucket['names']
+
+
+def _top_v3(model, names, text) -> list:
+    """v3 BERT:tokenize → logits → softmax 概率取 Top-N,逐项真实置信度。"""
+    torch = _BERT_LIBS['torch']
+    net, tok, device = model['net'], model['tok'], model['dev']
+    enc = tok(text, max_length=64, truncation=True, padding=True,
+              return_tensors='pt')
+    enc = {k: v.to(device) for k, v in enc.items()}
+    with torch.no_grad():
+        logits = net(**enc).logits
+    proba = logits.softmax(dim=-1)[0].cpu().numpy()
+    order = proba.argsort()[::-1][:_TOP_N]
+    return [{'label': int(i), 'category': names[int(i)],
+             'confidence': float(proba[i])} for i in order]
+
+
 def _item(text: str, top: list) -> dict:
     """由 top 候选列表组装单条返回结果。"""
     best = top[0]
@@ -154,7 +238,7 @@ def _extract_texts() -> list:
     return texts
 
 
-def _version_views(loader, top_fn):
+def _version_views(loader, top_fn, prep_fn=preprocess_text):
     """为某一模型版本生成 (单条处理器, 批量处理器) 闭包。"""
     def single():
         text = _extract_text()
@@ -164,7 +248,7 @@ def _version_views(loader, top_fn):
             model, names = loader()
         except ModelNotReadyError as exc:
             return {'code': 500, 'message': str(exc)}, 500
-        cleaned = preprocess_text(text)
+        cleaned = prep_fn(text)
         if not cleaned:
             return {'code': 400, 'message': ERROR_EMPTY}, 400
         return {'code': 200, 'message': 'success',
@@ -180,7 +264,7 @@ def _version_views(loader, top_fn):
             return {'code': 500, 'message': str(exc)}, 500
         data = []
         for index, text in enumerate(texts):
-            cleaned = preprocess_text(text)
+            cleaned = prep_fn(text)
             if not cleaned:
                 return {'code': 400, 'message': ERROR_EMPTY, 'index': index}, 400
             data.append({'index': index, **_item(text, top_fn(model, names, cleaned))})
@@ -192,6 +276,7 @@ def _version_views(loader, top_fn):
 # 每个版本一个蓝图
 model_v1_bp = Blueprint('models_v1', __name__, url_prefix='/api/v1')
 model_v2_bp = Blueprint('models_v2', __name__, url_prefix='/api/v2')
+model_v3_bp = Blueprint('models_v3', __name__, url_prefix='/api/v3')
 
 _v1_single, _v1_batch = _version_views(_load_v1, _top_v1)
 model_v1_bp.add_url_rule('/classify', view_func=_v1_single, methods=['GET', 'POST'])
@@ -200,3 +285,8 @@ model_v1_bp.add_url_rule('/classify/batch', view_func=_v1_batch, methods=['POST'
 _v2_single, _v2_batch = _version_views(_load_v2, _top_v2)
 model_v2_bp.add_url_rule('/classify', view_func=_v2_single, methods=['GET', 'POST'])
 model_v2_bp.add_url_rule('/classify/batch', view_func=_v2_batch, methods=['POST'])
+
+# v3:BERT —— 前置清洗走仅 strip 的 _strip_prep(不经 jieba)
+_v3_single, _v3_batch = _version_views(_load_v3, _top_v3, prep_fn=_strip_prep)
+model_v3_bp.add_url_rule('/classify', view_func=_v3_single, methods=['GET', 'POST'])
+model_v3_bp.add_url_rule('/classify/batch', view_func=_v3_batch, methods=['POST'])

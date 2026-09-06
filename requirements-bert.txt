@@ -1,0 +1,11 @@
+# v3(BERT) 在线推理的可选依赖 —— 与主 requirements.txt(v1 随机森林 / v2 fastText)隔离。
+# 没有 torch/transformers 的环境仍可独立跑 v1/v2;v3 接口(懒加载)在缺依赖时返回明确提示。
+#
+# Windows 下 PyPI 分发的 torch 即 CPU 版(无需 CUDA,约 200MB);
+# GPU 训练微调请改用带 CUDA 的 ml 环境(torch+cuXXX,由 conda/pytorch 源安装)。
+#
+# 安装:  pip install -r requirements-bert.txt
+#
+# 说明: 版本保持宽松下限,以兼容本地不同环境的既有安装(ml 环境为 transformers 5.x)。
+torch>=2.2
+transformers>=4.40

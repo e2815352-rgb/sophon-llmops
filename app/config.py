@@ -25,6 +25,9 @@ class BaseConfig:
     # 模型 v2:fastText 量化(.ftz)
     MODEL_PATH_V2 = BASE_DIR / 'models' / 'text-clf-model.ftz'
 
+    # 模型 v3:BERT 微调产物目录(config.json + safetensors + tokenizer,自包含)
+    MODEL_PATH_V3 = BASE_DIR / 'models' / 'bert-v3'
+
     # 兼容别名:默认指向 v2(fastText)
     MODEL_PATH = MODEL_PATH_V2
 

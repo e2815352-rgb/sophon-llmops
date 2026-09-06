@@ -26,3 +26,8 @@ class Config:
 
     model_file:     Path = BASE_DIR / 'models' / 'text-clf-model.pkl'
     ftz_model_file: Path = BASE_DIR / 'models' / 'text-clf-model.ftz'
+
+    # —— BERT (v3) 相关 ——
+    bert_model_dir: Path = BASE_DIR / 'models' / 'bert-v3'   # 微调产物目录(from_pretrained 本地加载)
+    bert_base: str = 'bert-base-chinese'                     # 预训练基座(hf-mirror 缓存)
+    bert_hf_home: Path = BASE_DIR / 'models' / 'hf_cache'    # HF 本地缓存(HF_HOME)
