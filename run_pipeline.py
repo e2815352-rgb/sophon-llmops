@@ -8,7 +8,7 @@ run_pipeline - BERT v3 离线训练流水线(Step1 校验原始语料 → Step2 
 注意:
     * 与 fastText 旧流水线不同,BERT 直接吃 data/raw 原文、不需要 jieba 分词产物
       (data/pre),故不再调用 src.data_pre,只做三份原始语料的存在性校验。
-    * 在 chengdu_q3_tmf 环境(CPU torch + transformers / datasets / accelerate)运行;首次会自动经 hf-mirror 拉基座。
+    * 在 chengdu_q3_tmf 环境运行(CUDA torch 2.13+cu126 下自动走 GPU / fp16;无 CUDA 时自动回落 CPU);首次会自动经 hf-mirror 拉基座。
     * 冒烟(--smoke)会把模型导出到默认 models/bert-v3、覆盖正式模型!
       建议冒烟时加 --out 指向临时目录,如:
           python run_pipeline.py --smoke --out models/bert-smoke
