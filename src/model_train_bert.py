@@ -9,7 +9,7 @@ model_train_bert - 微调 bert-base-chinese 文本分类模型（v3）
 与 v1/v2 不同：喂的是 data/raw 的原文（不经 jieba 空格分词 / 去停用词），
 BERT 以字为粒度切分，预分词反而会损失信息。
 
-运行方式（项目根目录，需带 CUDA 的 ml 环境；首次会自动经 hf-mirror 拉基座）：
+运行方式（项目根目录，在 chengdu_q3_tmf 环境即可运行；首次会自动经 hf-mirror 拉基座）：
     python -m src.model_train_bert                # 默认: 每类 2000 → 共 2 万,3 epoch
     python -m src.model_train_bert --smoke        # 冒烟: 每类 20, 仅 2 步, 验证链路/显存
     python -m src.model_train_bert --n-per-class 18000   # 全量 18 万

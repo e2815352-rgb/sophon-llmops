@@ -2,10 +2,10 @@
 # 没有 torch/transformers 的环境仍可独立跑 v1/v2;v3 接口(懒加载)在缺依赖时返回明确提示。
 #
 # Windows 下 PyPI 分发的 torch 即 CPU 版(无需 CUDA,约 200MB);
-# GPU 训练微调请改用带 CUDA 的 ml 环境(torch+cuXXX,由 conda/pytorch 源安装)。
+# 训练/微调直接在 chengdu_q3_tmf 环境跑(本依赖即其 CPU 版 torch);若改用 GPU,请自行装 cuXXX 版 torch(conda/pytorch 源)。
 #
 # 安装:  pip install -r requirements-bert.txt
 #
-# 说明: 版本保持宽松下限,以兼容本地不同环境的既有安装(ml 环境为 transformers 5.x)。
+# 说明: 版本保持宽松下限,以兼容本地不同环境的既有安装(chengdu_q3_tmf 环境为 transformers 5.x)。
 torch>=2.2
 transformers>=4.40
