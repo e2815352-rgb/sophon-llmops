@@ -1,7 +1,7 @@
 """
 config - 全局配置项
 
-Author: 骆昊
+Author: 艾力
 Version: 0.0.1
 """
 import os

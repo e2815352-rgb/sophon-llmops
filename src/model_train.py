@@ -14,7 +14,7 @@ model_train - 训练文本分类模型（fastText）
 运行方式（项目根目录）：
     PYTHONIOENCODING=utf-8 python -m src.model_train
 
-Author: 骆昊
+Author: 艾力
 Version: 0.0.1
 """
 import time

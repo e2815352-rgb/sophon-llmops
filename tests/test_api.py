@@ -20,7 +20,7 @@ API 层测试(tests/test_api.py):requests 打真实服务版
       如需指向其它地址(如判分服务在 8000),用环境变量 API_BASE_URL 覆盖。
     * 服务未启动 / 连接失败时,用例给出中文提示,而非一长串 urllib3 堆栈。
 
-Author: 骆昊
+Author: 艾力
 Version: 0.0.1
 """
 import os

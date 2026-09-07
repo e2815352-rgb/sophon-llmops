@@ -15,7 +15,7 @@ predict - 加载训练好的模型，对单条新标题做分类预测（CLI 工
          CLI 内对 torch/transformers 惰性 import,缺依赖时给安装提示。
 两者输出与 HTTP 接口一致的 label/category/confidence/top5。
 
-Author: 骆昊
+Author: 艾力
 Version: 0.1.0
 """
 import argparse

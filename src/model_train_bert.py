@@ -14,7 +14,7 @@ BERT 以字为粒度切分，预分词反而会损失信息。
     python -m src.model_train_bert --smoke        # 冒烟: 每类 20, 仅 2 步, 验证链路/显存
     python -m src.model_train_bert --n-per-class 18000   # 全量 18 万
 
-Author: 骆昊
+Author: 艾力
 Version: 0.1.0
 """
 import argparse

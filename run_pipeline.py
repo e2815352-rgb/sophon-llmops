@@ -21,7 +21,7 @@ run_pipeline - BERT v3 离线训练流水线(Step1 校验原始语料 → Step2 
     python run_pipeline.py --n-per-class 18000  # 全量 18 万
     # 其余训练参数与 src.model_train_bert 一一对应(见下方 argparse)
 
-Author: 骆昊
+Author: 艾力
 Version: 0.2.0
 """
 import argparse

@@ -1,7 +1,7 @@
 """
 utils - 文本清洗 / 分词 / 去停用词等通用工具
 
-Author: 骆昊
+Author: 艾力
 Version: 0.0.1
 """
 from functools import lru_cache

@@ -7,7 +7,7 @@ data_eda - 探索性数据分析
 运行方式（项目根目录）：
     PYTHONIOENCODING=utf-8 python -m src.data_eda
 
-Author: 骆昊
+Author: 艾力
 Version: 0.0.1
 """
 import pandas as pd

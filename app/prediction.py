@@ -24,7 +24,7 @@ v2(fastText)的 predict(k>1) 概率会广播 top1,故只采信 top1 为真实置
 top5 其余候选置信度置 0(见 _top_v2 注释);
 v3(BERT)的 top5 为真实 softmax 概率。
 
-Author: 骆昊
+Author: 艾力
 Version: 0.0.1
 """
 import threading

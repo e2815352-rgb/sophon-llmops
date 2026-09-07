@@ -7,7 +7,7 @@ data_pre - 数据清洗与预处理
 运行方式（项目根目录）：
     PYTHONIOENCODING=utf-8 python -m src.data_pre
 
-Author: 骆昊
+Author: 艾力
 Version: 0.0.1
 """
 import time

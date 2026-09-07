@@ -9,7 +9,7 @@ model_eval_bert - 评估微调后的 BERT(v3) 分类模型
 运行方式(项目根目录,在 chengdu_q3_tmf 环境跑,CPU 即可):
     python -m src.model_eval_bert [--model models/bert-v3]
 
-Author: 骆昊
+Author: 艾力
 Version: 0.1.0
 """
 import argparse
