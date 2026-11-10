@@ -12,13 +12,15 @@ RUN groupadd -r app && useradd -r -g app app
 WORKDIR /app
 
 # 先拷贝依赖清单,充分利用构建缓存
-# BERT(v3)为可选项:加装 torch/transformers 后容器内 /api/v3 也可用
+# BERT(v3)为可选项:默认不装 torch/transformers,镜像轻、构建快,容器内提供 v1/v2;
+# 需要 v3 时加 --build-arg INSTALL_BERT=1
 COPY requirements.txt requirements-bert.txt ./
 # pip 走国内源(默认腾讯云;清华曾 403、阿里云 torch wheel 曾 hash 不符。
 # 境外构建可 --build-arg PIP_INDEX= 覆盖为官方源)
 ARG PIP_INDEX='-i https://mirrors.cloud.tencent.com/pypi/simple/'
+ARG INSTALL_BERT=0
 RUN pip install $PIP_INDEX -r requirements.txt \
-    && pip install $PIP_INDEX -r requirements-bert.txt \
+    && if [ "$INSTALL_BERT" = "1" ]; then pip install $PIP_INDEX -r requirements-bert.txt; fi \
     && pip install $PIP_INDEX gunicorn
 
 # 仅拷贝在线服务所需代码与轻量运行资产
@@ -27,6 +29,7 @@ RUN pip install $PIP_INDEX -r requirements.txt \
 COPY wsgi.py ./
 COPY app/ ./app/
 COPY src/ ./src/
+COPY deploy/ ./deploy/
 COPY data/tmf_class.txt ./data/tmf_class.txt
 COPY data/stopwords.txt ./data/stopwords.txt
 
@@ -37,6 +40,5 @@ USER app
 
 EXPOSE 8000
 
-# 模型加载耗时较长时通过 -t 调大超时;并发/超时按需调整
-CMD ["gunicorn", "-w", "2", "-b", "0.0.0.0:8000", "-t", "120", \
-     "--access-logfile", "-", "--error-logfile", "-", "wsgi:app"]
+# worker 数与超时在 deploy/gunicorn.conf.py，可用 GUNICORN_WORKERS 覆盖
+CMD ["gunicorn", "--config", "/app/deploy/gunicorn.conf.py", "wsgi:app"]

@@ -165,7 +165,69 @@ gunicorn -w 4 -b 0.0.0.0:8000 -t 120 wsgi:app
 | `app/prediction.py` 三版本分类接口 | ✅ v1 随机森林 `/api/v1`、v2 fastText `/api/v2`、v3 BERT `/api/v3`，单条/批量、GET+POST、懒加载（v3 torch 延迟 import，缺依赖不影响 v1/v2） |
 | 接口测试 `tests/test_api.py` | ✅ requests 打真实服务，4/4 通过 |
 | 模型效果 | ✅ v2 fastText 独立 test 10 000 条约 90.3%；v3 BERT（2 万采样微调）独立 test 约 92.1%，v3 最优 |
-| 鉴权 / 数据库 / Docker / Nginx 生产部署 | 规划中，按需再接入（应用工厂已预留钩子） |
+| Docker + Nginx 多副本部署 | ✅ 三副本，Nginx `least_conn` 加权，`docker compose up -d --build` |
+| Gunicorn 配置 | ✅ `deploy/gunicorn.conf.py`，worker 数可用 `GUNICORN_WORKERS` 覆盖 |
+| 压测脚本 | ✅ `scripts/load_test.py`，输出 QPS、P50/P95/P99 与错误率 |
+| 模型回归门禁 | ✅ `scripts/eval_gate.py`，准确率低于阈值返回非零退出码 |
+| 模型版本归档 | ✅ `scripts/promote_model.py` 与 `model_registry.json` |
+| 鉴权 / 数据库 | 未启用，演示版使用内存与静态数据，应用工厂已预留钩子 |
+
+## 八点五、部署、压测与门禁
+
+### 多副本部署
+
+`docker compose up -d --build` 会启动 `app1`、`app2`、`app3` 三个副本，
+Nginx 用 `least_conn` 做负载均衡，`app1` 权重为 2。任一副本健康检查失败时，
+`proxy_next_upstream` 会把请求转到其他副本。
+
+```bash
+docker compose up -d --build
+docker compose ps
+curl http://127.0.0.1/
+```
+
+默认镜像只装 v1/v2 依赖，容器内提供随机森林与 fastText 两个版本。需要容器内跑
+v3 BERT 时，构建加 `--build-arg INSTALL_BERT=1`，会额外安装 torch 和 transformers，
+镜像体积与构建时间都会明显增加。
+
+### 压测
+
+```bash
+python scripts/load_test.py --url http://127.0.0.1/api/v2/classify \
+    --concurrency 32 --duration 60
+```
+
+脚本会先预热，再按固定并发压测，报告写入 `reports/`。这是封闭式压测，
+并发数固定，不等价于真实流量。压测建议用 v2 fastText，BERT 单 worker
+内存约 400MB，副本数要按机器内存控制。
+
+2026-11-10 在本机 Docker Desktop 上的实测结果，v2 fastText，并发 32：
+
+| 部署 | 请求数 | QPS | P50 | P95 | P99 | 错误率 |
+|---|---|---|---|---|---|---|
+| 单副本 | 8359 | 415.5 | 38.4ms | 93.4ms | 135.6ms | 0.01% |
+| 三副本 + Nginx least_conn | 15472 | 502.0 | 54.7ms | 90.1ms | 113.2ms | 0% |
+
+三副本把 P99 从 135.6ms 压到 113.2ms，QPS 提升约 21%。P50 比单副本高，
+是因为经过一层 Nginx 转发。单副本那次有 1 个错误，出现在停掉另外两个
+副本的瞬间。
+
+### 回归门禁
+
+```bash
+python scripts/eval_gate.py --report models/bert-v3/eval_report.txt --min-accuracy 0.915
+```
+
+准确率低于阈值时返回非零退出码，接进训练流水线可以拦住效果回退的模型。
+
+### 模型版本
+
+```bash
+python scripts/promote_model.py --version v3-20261110 --model models/bert-v3 \
+    --accuracy 0.9212 --macro-f1 0.9215
+```
+
+归档到 `models/versions/<版本>/`，并把 `model_registry.json` 的 `current` 指向新版本。
 
 ## 九、配置说明
 

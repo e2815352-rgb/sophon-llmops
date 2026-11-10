@@ -105,3 +105,6 @@ Thumbs.db
 # 模型产物（体积大，不提交）
 model/
 models/
+
+# 压测产物
+reports/

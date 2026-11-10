@@ -1,0 +1,11 @@
+{
+  "current": "v3-20261110",
+  "versions": {
+    "v3-20261110": {
+      "path": "models/versions/v3-20261110",
+      "created_at": "2026-11-10 17:27:42",
+      "accuracy": 0.9212,
+      "macro_f1": 0.9215
+    }
+  }
+}
