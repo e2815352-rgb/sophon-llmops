@@ -50,7 +50,7 @@ def create_app() -> Flask:
     # 根路径首页(欢迎/健康页,便于浏览器直接访问根域名)
     @app.route('/')
     def index():
-        return '<h1 style="color:red">投满分 · 今日头条短文本多分类服务</h1>'
+        return '<h1 style="color:red">Sophon LLMOps · 文本分类服务</h1>'
 
     # 交互演示页(前端:单条 + 批量,走上方分类接口)
     @app.route('/ui')

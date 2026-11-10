@@ -17,7 +17,7 @@ API 层测试(tests/test_api.py):requests 打真实服务版
       需要指向其它地址时用环境变量覆盖:
           API_BASE_URL=http://127.0.0.1:8000 python -m pytest tests/test_api.py -v
     * wsgi.py(5000,create_app)自带根路径首页 '/',test_index 会直接校验;
-      如需指向其它地址(如判分服务在 8000),用环境变量 API_BASE_URL 覆盖。
+      如需指向其它地址(如其他服务在 8000),用环境变量 API_BASE_URL 覆盖。
     * 服务未启动 / 连接失败时,用例给出中文提示,而非一长串 urllib3 堆栈。
 
 Author: 艾力

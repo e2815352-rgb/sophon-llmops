@@ -131,7 +131,7 @@ def _top_v2(model, names, cleaned) -> list:
     return top
 
 
-# torch / transformers 延迟到 _load_v3 才 import:避免无 torch 的判分环境
+# torch / transformers 延迟到 _load_v3 才 import:避免未安装 torch 的环境
 # 因缺依赖导致整个 Flask 应用(含 v1/v2)无法启动。
 _BERT_LIBS = {'loaded': False}
 

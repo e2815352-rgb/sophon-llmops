@@ -1,4 +1,4 @@
-\models/
+models/
 
 # ==========================================
 # 1. Python 核心缓存与编译文件
@@ -102,3 +102,6 @@ cover/
 ehthumbs.db
 Icon?
 Thumbs.db
+# 模型产物（体积大，不提交）
+model/
+models/
