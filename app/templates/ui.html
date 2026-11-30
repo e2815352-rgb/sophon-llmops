@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sophon LLMOps · 文本分类服务</title>
+<title>Sophon LLMOps · 奢品品类分类台</title>
 <style>
   /* ============ 高级深色·夜光金 设计令牌 ============ */
   :root{
@@ -315,9 +315,9 @@
 
 <nav>
   <div class="brand">
-    <span class="logo">投</span>
-    <span class="nm">投满<em>分</em></span>
-    <span class="tag">TMF · CHANNEL ENGINE</span>
+    <span class="logo">奢</span>
+    <span class="nm">奢品<em>分</em></span>
+    <span class="tag">SOPHON · LUX CATEGORY ENGINE</span>
   </div>
   <div class="navmeta">
     <span class="live">ENGINE READY</span>
@@ -329,11 +329,11 @@
 
   <section class="hero">
     <div class="orb a"></div><div class="orb b"></div>
-    <h1>让每一条新闻标题，<br><span class="g">抵达它真正所属的频道</span></h1>
-    <p class="lede">基于今日头条中文标题语料训练的多引擎文本分类台——随机森林、fastText 与 BERT 任你切换或三路并行对拍，一秒读懂一句话该去哪个频道。</p>
+    <h1>让每一件二手奢品，<br><span class="g">找到它该去的品类</span></h1>
+    <p class="lede">面向二手奢侈品交易场景的多引擎商品分类台——随机森林、fastText 与 BERT 任你切换或三路并行对拍，几十字的商品标题也能落到对应品类与鉴定线。</p>
     <div class="facts">
       <div class="fact"><b><i>10万+</i></b><span>语料规模</span></div>
-      <div class="fact"><b><i>10</i></b><span>频道类别</span></div>
+      <div class="fact"><b><i>10</i></b><span>商品品类</span></div>
       <div class="fact"><b>3<i>×</i></b><span>并行引擎</span></div>
       <div class="fact"><b><i>92%</i></b><span>BERT 准确率</span></div>
     </div>
@@ -361,14 +361,14 @@
           <div class="shell-head"><span class="t">01 · SINGLE</span><span class="s">单条判定 —— 输入一句，回车即得结果</span></div>
           <div class="cmdline">
             <span class="prompt">❯</span>
-            <input id="inSingle" type="text" autocomplete="off" placeholder="输入今日头条风格新闻标题，例如：库里砍下54分，勇士加时险胜卫冕冠军">
+            <input id="inSingle" type="text" autocomplete="off" placeholder="输入商品标题，例如：99新香奈儿Classic Flap小羊皮链条包">
             <button class="runbtn" id="btnRunSingle"><span class="spinner"></span>判定</button>
           </div>
           <div class="examples">
-            <button class="ex">央行下调存款准备金率0.5个百分点</button>
-            <button class="ex">库里砍下54分勇士加时险胜</button>
-            <button class="ex">《黑神话：悟空》发布最新实机演示</button>
-            <button class="ex">多地放宽公积金贷款政策</button>
+            <button class="ex">99新爱马仕Birkin黑金小牛皮手提包</button>
+            <button class="ex">劳力士Submariner精钢潜水表</button>
+            <button class="ex">卡地亚Love系列18K玫瑰金手镯</button>
+            <button class="ex">95新路易威登老花单肩包支持鉴定</button>
           </div>
           <div class="msg" id="msgSingle"></div>
         </div>
@@ -380,12 +380,12 @@
         <div class="panel">
           <div class="shell-head"><span class="t">02 · BATCH</span><span class="s">批量判定 —— 每行一条，最多一次数百条</span></div>
           <div class="toolrow">
-            <span class="clabel">每行一条标题</span>
+            <span class="clabel">每行一条商品标题</span>
             <span class="cnt"><span id="batchChars">0</span> 字 · <span id="batchLines">0</span> 行 · <span class="kbd">Ctrl</span>+<span class="kbd">↵</span></span>
           </div>
           <div class="cmdline">
             <span class="prompt">❯</span>
-            <textarea id="inBatch" placeholder="央行下调存款准备金率，释放长期资金约一万亿元&#10;库里砍下54分，勇士加时险胜卫冕冠军&#10;《黑神话：悟空》发布最新实机演示，Steam愿望单飙升&#10;成都地铁新线路正式开通运营"></textarea>
+            <textarea id="inBatch" placeholder="99新爱马仕Birkin黑金小牛皮手提包&#10;劳力士Submariner精钢潜水表&#10;卡地亚Love系列18K玫瑰金手镯&#10;巴宝莉经典格纹羊绒围巾"></textarea>
             <button class="runbtn" id="btnRunBatch"><span class="spinner"></span>批量判定</button>
           </div>
           <div class="examples">
@@ -395,7 +395,7 @@
         </div>
         <div class="tblwrap" id="tblBatch">
           <table>
-            <thead><tr><th>#</th><th>标题</th><th>频道</th><th>置信度</th><th>Top 候选</th><th>引擎</th></tr></thead>
+            <thead><tr><th>#</th><th>商品标题</th><th>品类</th><th>置信度</th><th>Top 候选</th><th>引擎</th></tr></thead>
             <tbody id="tblBatchBody"></tbody>
           </table>
         </div>
@@ -411,9 +411,9 @@
             <button class="runbtn" id="btnRunWay"><span class="spinner"></span>并行对拍</button>
           </div>
           <div class="examples">
-            <button class="ex">央行下调存款准备金率0.5个百分点</button>
-            <button class="ex">《黑神话：悟空》发布最新实机演示</button>
-            <button class="ex">教育部部署中小学作业管理</button>
+            <button class="ex">99新爱马仕Birkin黑金小牛皮手提包</button>
+            <button class="ex">劳力士Submariner精钢潜水表</button>
+            <button class="ex">卡地亚Love系列18K玫瑰金手镯</button>
           </div>
           <div class="msg" id="msgWay"></div>
         </div>
@@ -460,16 +460,16 @@ const MODELS = { v1:{zh:'随机森林', note:'v1 · RandomForest · ≈80%'},
                  v2:{zh:'fastText', note:'v2 · fastText · ≈90%'},
                  v3:{zh:'BERT',     note:'v3 · bert-base-chinese · ≈92%'} };
 const ALL_EX = [
-  '央行宣布下调存款准备金率，释放长期资金约一万亿元',
-  '多地放宽公积金贷款政策，支持居民刚性和改善性住房需求',
-  'A股三大指数集体收涨，新能源板块领涨两市',
-  '教育部要求中小学严格落实作业管理，控制书面作业总量',
-  '我国科学家在量子计算领域取得重大突破，实现千比特纠错',
-  '成都地铁新线路正式开通运营，市民出行更加便捷',
-  '国务院常务会议部署进一步扩大内需促消费举措',
-  '库里砍下54分，勇士加时险胜卫冕冠军',
-  '《黑神话：悟空》发布最新实机演示，Steam愿望单飙升',
-  '电影《封神第二部》官宣定档，春节档竞争再添悬念',
+  '99新爱马仕Birkin黑金小牛皮手提包',
+  '劳力士Submariner精钢潜水表99新',
+  '卡地亚Love系列18K玫瑰金手镯',
+  '蒙口经典款长款羽绒服女95新',
+  '巴黎世家Triple S老爹鞋全新',
+  '爱马仕真丝方巾经典款',
+  '兰蔻小黑瓶精华50ml正装',
+  '索尼A7M4微单相机国行',
+  '乐高限量版模型拆盒未摆',
+  '无印良品香薰机二手9成新',
 ];
 
 const $ = id => document.getElementById(id);
